@@ -52,7 +52,7 @@ jobs:
         env: { PNCP_INTERVALO: "0.3" }
       - name: Gerar métricas e painel
         if: always() && steps.decidir.outputs.rodar == 'sim'
-        run: python3 pncp_intel.py metricas && python3 pncp_intel.py painel
+        run: python3 pncp_intel.py metricas && python3 pncp_intel.py painel && python3 software_produto.py
       - name: Guardar banco
         if: always() && steps.decidir.outputs.rodar == 'sim'
         run: |
@@ -65,7 +65,7 @@ jobs:
       - name: Guardar painel como arquivo da execução
         if: always() && steps.decidir.outputs.rodar == 'sim'
         uses: actions/upload-artifact@v4
-        with: { name: painel, path: "painel.html\nmetricas.json" }
+        with: { name: painel, path: "painel.html\nmetricas.json\nsoftware_produto.html\nsoftware_produto.json" }
       - name: Preparar site
         if: steps.decidir.outputs.rodar == 'sim'
         run: mkdir -p site && cp painel.html site/index.html && cp metricas.json site/
