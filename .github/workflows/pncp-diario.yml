@@ -1,0 +1,78 @@
+# Coleta licitações do PNCP. Enquanto o histórico de 2026 não estiver completo, roda a cada 6 horas;
+# depois, só a execução das 3h de Brasília trabalha (coleta o dia anterior e abre os itens).
+name: pncp-diario
+on:
+  schedule:
+    - cron: "0 0,6,12,18 * * *"   # 21h, 3h, 9h e 15h em Brasília
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: { group: pncp, cancel-in-progress: false }
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    env: { PNCP_INTERVALO: "1", RELEASE: "dados_on_publish" }   # 1 s entre chamadas; RELEASE é a tag da release onde fica o banco
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Baixar banco anterior (guardado compactado, porque a release aceita até 2 GB por arquivo)
+        run: |
+          # o banco subido pelo navegador ficou como pncp.db.bin; os seguintes, como pncp.db.gz
+          gh release download "$RELEASE" --pattern pncp.db.gz || { gh release download "$RELEASE" --pattern pncp.db.bin && mv pncp.db.bin pncp.db.gz; } || true
+          [ -f pncp.db.gz ] && gunzip -f pncp.db.gz || true
+          ls -la pncp.db || echo "sem banco anterior, começando do zero"
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Decidir se esta execução trabalha
+        id: decidir
+        run: |
+          python3 pncp_intel.py situacao | tee situacao.txt
+          hora=$(date -u +%H)
+          if [ "${{ github.event_name }}" = "schedule" ] && grep -q "historico completo" situacao.txt && [ "$hora" -lt 6 -o "$hora" -gt 8 ]; then
+            echo "rodar=nao" >> "$GITHUB_OUTPUT"; echo "2026 completo; só a execução das 3h trabalha"
+          else
+            echo "rodar=sim" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Coletar ontem
+        if: steps.decidir.outputs.rodar == 'sim'
+        run: python3 pncp_intel.py diario
+      - name: Abrir itens dos editais novos (até 1h)
+        if: steps.decidir.outputs.rodar == 'sim'
+        run: python3 pncp_intel.py itens --so-disputa --threads 4 --max-horas 1
+        env: { PNCP_INTERVALO: "0.3" }
+      - name: Carregar histórico (até 3h30 por execução)
+        if: steps.decidir.outputs.rodar == 'sim'
+        run: python3 pncp_intel.py retroativo --ate 2026-01 --max-horas 3.5
+      - name: Abrir itens do histórico (até 30 min)
+        if: steps.decidir.outputs.rodar == 'sim'
+        run: python3 pncp_intel.py itens --so-disputa --threads 4 --max-horas 0.5
+        env: { PNCP_INTERVALO: "0.3" }
+      - name: Gerar métricas e painel
+        if: always() && steps.decidir.outputs.rodar == 'sim'
+        run: python3 pncp_intel.py metricas && python3 pncp_intel.py painel
+      - name: Guardar banco
+        if: always() && steps.decidir.outputs.rodar == 'sim'
+        run: |
+          python3 -c "import sqlite3;c=sqlite3.connect('pncp.db');c.execute('PRAGMA wal_checkpoint(TRUNCATE)');c.execute('PRAGMA journal_mode=DELETE')"
+          gzip -6 -f pncp.db
+          gh release view "$RELEASE" >/dev/null 2>&1 || gh release create "$RELEASE" --title "dados" --notes "pncp.db.gz atualizado pelo workflow"
+          gh release upload "$RELEASE" pncp.db.gz --clobber
+          gh release delete-asset "$RELEASE" pncp.db.bin -y 2>/dev/null || true
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Guardar painel como arquivo da execução
+        if: always() && steps.decidir.outputs.rodar == 'sim'
+        uses: actions/upload-artifact@v4
+        with: { name: painel, path: "painel.html\nmetricas.json" }
+      - name: Preparar site
+        if: steps.decidir.outputs.rodar == 'sim'
+        run: mkdir -p site && cp painel.html site/index.html && cp metricas.json site/
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.decidir.outputs.rodar == 'sim'
+        continue-on-error: true   # repositório privado no plano gratuito não tem Pages
+        with: { path: site }
+      - uses: actions/deploy-pages@v4
+        if: steps.decidir.outputs.rodar == 'sim'
+        continue-on-error: true

@@ -1,0 +1,7 @@
+pncp.db
+pncp.db-*
+pncp.db.gz
+__pycache__/
+metricas.json
+painel.html
+site/

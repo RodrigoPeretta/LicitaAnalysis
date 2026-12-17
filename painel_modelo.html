@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mercado de licitações públicas</title>
+<meta name="claude:search" content="Painel de inteligência de mercado das licitações públicas brasileiras publicadas no PNCP. Mostra o que mais se compra por categoria e, em algumas categorias, por produto, prazos para enviar proposta, vigência dos contratos, sazonalidade, estados, compradores, plataformas e fornecedores que vencem. Tabelas e barras simples, com visão só de disputas ou de todas as contratações.">
+<style>
+  :root { --bg:#fff; --fg:#1d1d1f; --mut:#6b6b70; --line:#e4e4e8; --bar:#3b6fd8; --bar2:#9bb5ee; --card:#f7f7f9; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#18181a; --fg:#ececef; --mut:#9a9aa2; --line:#2c2c30; --bar:#6f96ea; --bar2:#3a5590; --card:#222226; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px 60px; }
+  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:16px; margin:32px 0 10px; }
+  .mut { color:var(--mut); font-size:13px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin:18px 0; }
+  .kpi { background:var(--card); border-radius:10px; padding:12px 14px; }
+  .kpi b { display:block; font-size:22px; font-variant-numeric:tabular-nums; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-weight:600; color:var(--mut); font-size:12px; }
+  td.n { text-align:right; white-space:nowrap; }
+  .barra { height:10px; background:var(--bar); border-radius:3px; min-width:2px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  @media (max-width:760px) { .grid2 { grid-template-columns:1fr; } }
+  .cols { display:flex; align-items:flex-end; gap:6px; height:140px; border-bottom:1px solid var(--line); }
+  .cols div { flex:1; background:var(--bar); border-radius:3px 3px 0 0; position:relative; }
+  .cols div span { position:absolute; top:-18px; left:0; right:0; text-align:center; font-size:11px; color:var(--mut); }
+  .rot { display:flex; gap:6px; font-size:11px; color:var(--mut); } .rot span { flex:1; text-align:center; }
+  .faixa { position:relative; height:10px; background:var(--line); border-radius:3px; }
+  .faixa i { position:absolute; top:0; bottom:0; background:var(--bar2); border-radius:3px; }
+  .tog { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin:14px 0 4px; font-size:13px; }
+  .faixa b { position:absolute; top:-2px; width:3px; height:14px; background:var(--bar); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mercado de licitações públicas</h1>
+  <div class="mut" id="sub"></div>
+  <div class="tog">
+    <label><input type="radio" name="v" value="competitivas" checked> Só com disputa (pregão, concorrência)</label>
+    <label><input type="radio" name="v" value="todas"> Tudo, com dispensa e inexigibilidade</label>
+    <span class="mut">Ordenar por</span>
+    <label><input type="radio" name="o" value="valor_total" checked> valor</label>
+    <label><input type="radio" name="o" value="qtd"> quantidade</label>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <p class="mut" id="nota"></p>
+
+  <h2>O que mais é pedido</h2>
+  <table id="cats"></table>
+
+  <h2>Produto, serviço ou obra</h2>
+  <table id="tipos"></table>
+
+  <section id="prodsec">
+  <h2>Itens mais pedidos, por categoria: <select id="pcat"></select></h2>
+  <div class="mut" id="pnota"></div>
+  <table id="pgrupos"></table>
+  <h3 style="font-size:14px;margin:18px 0 8px">Itens, pelo número de editais que pedem</h3>
+  <div class="tog" id="pfiltro"></div>
+  <table id="ptop"></table>
+  </section>
+
+  <h2>Software em detalhe</h2>
+  <table id="sw"></table>
+
+  <h2>Quanto tempo dão para a proposta</h2>
+  <div class="mut">Dias entre a publicação no PNCP e o fim do recebimento de propostas. Barra clara: metade central dos casos; traço: mediana.</div>
+  <table id="prazos"></table>
+
+  <h2>Quanto tempo dura o contrato</h2>
+  <div class="mut">Meses de vigência dos contratos de software publicados no período.</div>
+  <table id="vig"></table>
+
+  <div class="grid2">
+    <div><h2>Por mês</h2><div class="cols" id="mes"></div><div class="rot" id="mesr"></div></div>
+    <div><h2>Por dia da semana</h2><div class="cols" id="sem"></div><div class="rot" id="semr"></div></div>
+  </div>
+
+  <div class="grid2">
+    <div><h2>Por UF</h2><table id="ufs"></table></div>
+    <div><h2>Por esfera e modalidade</h2><table id="esf"></table><table id="mods" style="margin-top:14px"></table></div>
+  </div>
+
+  <div class="grid2">
+    <div><h2>Quem mais compra</h2><table id="comp"></table></div>
+    <div><h2>Plataforma que publicou</h2><div class="mut">Sistema usado pelo órgão para enviar ao PNCP. Muitas vezes é o fornecedor do ERP dele.</div><table id="plat"></table></div>
+  </div>
+
+  <h2>Quem ganha (contratos, só empresas)</h2>
+  <table id="forn"></table>
+
+  <h2>Abertos agora (os 80 que encerram primeiro)</h2>
+  <table id="abertos"></table>
+</main>
+<script>
+const M = /*__DADOS__*/null;
+const brl = v => v == null ? "—" : v >= 1e9 ? "R$ " + (v/1e9).toLocaleString("pt-BR",{maximumFractionDigits:1}) + " bi" : v >= 1e6 ? "R$ " + (v/1e6).toLocaleString("pt-BR",{maximumFractionDigits:1}) + " mi"
+  : v >= 1e3 ? "R$ " + Math.round(v/1e3).toLocaleString("pt-BR") + " mil" : "R$ " + Math.round(v).toLocaleString("pt-BR");
+const num = v => v == null ? "—" : Number(v).toLocaleString("pt-BR",{maximumFractionDigits:1});
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $ = id => document.getElementById(id);
+function tabela(id, cab, linhas) {
+  $(id).innerHTML = "<tr>" + cab.map(c => `<th${c.n?' style="text-align:right"':''}>${c.t}</th>`).join("") + "</tr>" +
+    linhas.map(l => "<tr>" + l.map((v,i) => `<td${cab[i].n?' class="n"':''}>${v}</td>`).join("") + "</tr>").join("");
+}
+function barra(v, max) { return `<div class="barra" style="width:${Math.max(2, 100*v/max)}%"></div>`; }
+function faixa(r, max) {
+  if (!r || !r.n) return "—";
+  const p = x => Math.min(100, 100*x/max);
+  return `<div class="faixa"><i style="left:${p(r.p25)}%;width:${p(r.p75)-p(r.p25)}%"></i><b style="left:${p(r.mediana)}%"></b></div>`;
+}
+function colunas(id, rid, pares) {
+  const max = Math.max(1, ...pares.map(p => p[1]));
+  $(id).innerHTML = pares.map(p => `<div style="height:${100*p[1]/max}%"><span>${p[1]}</span></div>`).join("");
+  $(rid).innerHTML = pares.map(p => `<span>${esc(p[0])}</span>`).join("");
+}
+const p = M.periodo.publicacao || {};
+const dbr = d => d ? `${d.slice(6,8)}/${d.slice(4,6)}/${d.slice(0,4)}` : "?";
+$("sub").textContent = `Fonte: PNCP (dados abertos). Editais publicados de ${dbr(p.de)} a ${dbr(p.ate)}. Atualizado em ${M.gerado_em.replace("T"," ")}.` +
+  (M.meses_completos && M.meses_completos.length ? ` Meses completos: ${M.meses_completos.map(m => m.slice(5) + "/" + m.slice(0,4)).join(", ")}.` : " Nenhum mês completo ainda.");
+function render() {
+  const V = M.visoes[document.querySelector('input[name=v]:checked').value];
+  const ord = document.querySelector('input[name=o]:checked').value;
+  const cats = [...V.categorias].sort((a,b) => b[ord] - a[ord]);
+  $("kpis").innerHTML = [["Editais", num(V.totais.editais)], ["Valor estimado somado", brl(V.totais.valor_estimado)],
+    ["Dos quais software", num(V.totais.software)], [V === M.visoes.competitivas ? "Contratos ligados a esses editais" : "Contratos assinados", num(V.totais.contratos)],
+    ["Abertos agora", num(V.totais.abertos_total ?? V.abertos.length)]]
+    .map(k => `<div class="kpi"><span class="mut">${k[0]}</span><b>${k[1]}</b></div>`).join("");
+  $("nota").textContent = V.totais.valores_descartados ? `${num(V.totais.valores_descartados)} editais com valor claramente digitado errado (por exemplo, bilhões numa prefeitura pequena) ficaram fora das somas.` : "";
+  const mx = Math.max(1, ...cats.map(c => c[ord]));
+  tabela("cats", [{t:"Categoria"},{t:""},{t:"Editais",n:1},{t:"Valor somado",n:1},{t:"Mediana",n:1},{t:"Prazo (dias)",n:1},{t:"Vigência (meses)",n:1},{t:"Onde mais"}],
+    cats.map(c => [esc(c.categoria), barra(c[ord], mx), num(c.qtd), brl(c.valor_total), brl(c.valor_mediano),
+      num(c.prazo_dias.mediana), num(c.vigencia_meses.mediana), c.top_ufs.slice(0,3).map(u => `${esc(u[0])} ${u[1]}`).join(", ")]));
+  tabela("tipos", [{t:"Tipo"},{t:"Editais",n:1},{t:"Valor somado",n:1}], V.tipos.map(t => [esc(t[0]), num(t[1]), brl(t[2])]));
+  const ms = Math.max(1, ...V.software.map(c => c.qtd));
+  tabela("sw", [{t:"Subcategoria"},{t:""},{t:"Editais",n:1},{t:"Valor somado",n:1},{t:"Mediana",n:1},{t:"Prazo (dias)",n:1}],
+    V.software.map(c => [esc(c.categoria), barra(c.qtd, ms), num(c.qtd), brl(c.valor_total), brl(c.valor_mediano), num(c.prazo_dias.mediana)]));
+  const comPrazo = cats.filter(c => c.prazo_dias.n);
+  const maxP = Math.max(30, ...comPrazo.map(c => c.prazo_dias.p75 || 0));
+  tabela("prazos", [{t:"Categoria"},{t:"Mediana (dias)",n:1},{t:"Faixa comum",n:1},{t:""}],
+    comPrazo.map(c => [esc(c.categoria), num(c.prazo_dias.mediana), `${num(c.prazo_dias.p25)}–${num(c.prazo_dias.p75)}`, faixa(c.prazo_dias, maxP)]));
+  const comVig = cats.filter(c => c.vigencia_meses.n);
+  const maxV = Math.max(12, ...comVig.map(c => c.vigencia_meses.p75 || 0));
+  tabela("vig", [{t:"Categoria"},{t:"Contratos",n:1},{t:"Mediana (meses)",n:1},{t:"Valor mediano",n:1},{t:""}],
+    comVig.map(c => [esc(c.categoria), num(c.vigencia_meses.n), num(c.vigencia_meses.mediana), brl(c.ticket_contrato_mediano), faixa(c.vigencia_meses, maxV)]));
+  colunas("mes", "mesr", V.por_mes.map(([m, n]) => [m.slice(5) + "/" + m.slice(2,4), n]));
+  colunas("sem", "semr", ["seg","ter","qua","qui","sex","sáb","dom"].map((d,i) => [d, V.por_dia_semana[i]]));
+  const mu = Math.max(1, ...V.ufs.map(u => u[1]));
+  tabela("ufs", [{t:"UF"},{t:""},{t:"Editais",n:1},{t:"Valor",n:1}], V.ufs.slice(0,15).map(u => [esc(u[0]), barra(u[1], mu), num(u[1]), brl(u[2])]));
+  tabela("esf", [{t:"Esfera"},{t:"Editais",n:1}], V.esferas.map(e => [esc(e[0]), num(e[1])]));
+  tabela("mods", [{t:"Modalidade"},{t:"Editais",n:1},{t:"Prazo mediano (dias)",n:1}],
+    V.modalidades.map(m => [esc(m[0]), num(m[1]), num((V.prazo_por_modalidade[m[0]]||{}).mediana)]));
+  tabela("comp", [{t:"Órgão"},{t:"Editais",n:1}], V.compradores.map(c => [esc(c[0]), num(c[1])]));
+  tabela("plat", [{t:"Plataforma"},{t:"Editais",n:1}], V.plataformas.map(c => [esc(c[0]), num(c[1])]));
+  tabela("forn", [{t:"Empresa"},{t:"Mais vende"},{t:"Contratos",n:1},{t:"Valor somado",n:1},{t:"UFs",n:1}],
+    V.fornecedores.map(f => [esc(f[1]), esc(f[5]), num(f[2]), brl(f[3]), num(f[4])]));
+  tabela("abertos", [{t:"Encerra"},{t:"Órgão"},{t:"Categoria"},{t:"Valor",n:1},{t:"Objeto"}],
+    V.abertos.map(a => [esc((a.encerramento||"").slice(0,10).split("-").reverse().join("/")), esc(a.orgao) + " (" + esc(a.uf) + ")",
+      esc(a.categoria), brl(a.valor), esc(a.objeto)]));
+  renderProdutos(V);
+}
+const MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+function renderProdutos(V) {
+  const P = V.produtos || {};
+  const cats = Object.keys(P).filter(c => P[c] && P[c].itens_do_ramo);
+  $("prodsec").style.display = cats.length ? "" : "none";
+  if (!cats.length) return;
+  const sel = $("pcat");
+  const atual = sel.value && cats.includes(sel.value) ? sel.value : cats[0];
+  sel.innerHTML = cats.map(c => `<option${c === atual ? " selected" : ""}>${esc(c)}</option>`).join("");
+  const D = P[atual];
+  const pm = Object.entries(D.editais_por_mes || {}).filter(([m]) => m);
+  $("pnota").textContent = `Itens de ${num(D.editais_abertos)} editais desta categoria${pm.length > 1 ? " (" + pm.map(([m, n]) => num(n) + " em " + MES[+m.slice(5) - 1]).join(", ") + "; quantidade e valor somam os meses)" : ""}. ${num(D.itens_do_ramo)} dos ${num(D.itens)} itens entram na conta; ficam de fora itens de outra natureza que vieram no mesmo edital (um computador num edital de merenda) e linhas genéricas como "lote 1". Preço unitário é o estimado pelo órgão.`;
+  const varios = D.grupos.length > 1;
+  $("pgrupos").style.display = varios ? "" : "none";
+  $("pfiltro").style.display = varios ? "" : "none";
+  const mg = Math.max(1, ...D.grupos.map(g => g[2]));
+  tabela("pgrupos", [{t:"Grupo"},{t:""},{t:"Editais",n:1},{t:"Itens",n:1},{t:"Valor somado",n:1}],
+    D.grupos.map(g => [esc(g[0]), barra(g[2], mg), num(g[2]), num(g[1]), brl(g[3])]));
+  const grupos = varios ? ["Todos", ...D.grupos.map(g => g[0])] : ["Todos"];
+  const gsel = window._pg && grupos.includes(window._pg) ? window._pg : "Todos";
+  $("pfiltro").innerHTML = grupos.map(g => `<label><input type="radio" name="pg" value="${esc(g)}"${g === gsel ? " checked" : ""}> ${esc(g)}</label>`).join("");
+  $("pfiltro").querySelectorAll("input").forEach(r => r.addEventListener("change", () => { window._pg = r.value; render(); }));
+  const top = D.top.filter(t => gsel === "Todos" || t.grupo === gsel).slice(0, 40);
+  const meses = Object.keys(D.editais_por_mes || {}).filter(m => m);
+  const nomeMes = m => MES[+m.slice(5) - 1] + "/" + m.slice(2, 4);
+  const cab = [{t:"Item"},{t:"Grupo"},{t:"Editais",n:1}, ...(meses.length > 1 ? meses.map(m => ({t: nomeMes(m), n:1})) : []),{t:"Quantidade pedida",n:1},{t:"Preço unitário (mediana)",n:1},{t:"Valor somado",n:1},{t:"Onde mais"}];
+  if (!varios) cab.splice(1, 1);
+  tabela("ptop", cab,
+    top.map(t => [esc(t.produto), ...(varios ? [esc(t.grupo)] : []), num(t.editais),
+      ...(meses.length > 1 ? meses.map(m => num((t.por_mes || {})[m] || 0)) : []), num(t.quantidade) + " " + esc(t.unidade), (t.preco_mediano != null && t.preco_mediano < 1000 ? "R$ " + t.preco_mediano.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}) : brl(t.preco_mediano)),
+      brl(t.valor_total), t.top_ufs.map(u => esc(u[0]) + " " + u[1]).join(", ")]));
+}
+$("pcat").addEventListener("change", render);
+document.querySelectorAll("input[type=radio]").forEach(r => r.addEventListener("change", render));
+render();
+</script>
+</body>
+</html>
