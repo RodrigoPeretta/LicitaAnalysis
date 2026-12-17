@@ -28,7 +28,7 @@ select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-
 h2{font-weight:600;font-size:22px;margin:34px 0 6px}
 .nota{color:var(--mute);font-size:14px;margin:0 0 14px;max-width:80ch}
 .row{border-top:1px solid var(--line)}
-.row>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,2fr) repeat(4,minmax(0,.9fr));gap:12px;align-items:center;padding:12px 4px;min-height:44px}
+.row>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.8fr) repeat(5,minmax(0,.9fr));gap:12px;align-items:center;padding:12px 4px;min-height:44px}
 .row>summary::-webkit-details-marker{display:none}
 .row[open]>summary{background:var(--plane)}
 .nm b{display:block;font-weight:600}.nm small{color:var(--mute);font-size:13px}
@@ -37,7 +37,14 @@ h2{font-weight:600;font-size:22px;margin:34px 0 6px}
 .bar.top i{background:var(--acc)}
 .bv{font-size:14px;margin-top:2px}
 .c{font-size:15px}.c small{display:block;color:var(--mute);font-size:13px}
-.hd{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,2fr) repeat(4,minmax(0,.9fr));gap:12px;padding:0 4px 6px;color:var(--mute);font-size:13px}
+.hd{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.8fr) repeat(5,minmax(0,.9fr));gap:12px;padding:0 4px 6px;color:var(--mute);font-size:13px;line-height:1.3;align-items:end}
+.hd b{color:var(--ink);font-weight:600;display:block}
+.periodo{margin:10px 0 0;font-size:15px;max-width:80ch}
+.leia{background:var(--plane);padding:14px 16px;margin:0 0 18px;max-width:90ch}
+.leia h3{font-size:15px;font-weight:600;margin:0 0 6px}
+.leia dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:0;font-size:14px}
+.leia dt{font-weight:600}.leia dd{margin:0}
+@media(max-width:760px){.leia dl{grid-template-columns:minmax(0,1fr)}.leia dd{margin-bottom:6px}}
 .det{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;padding:16px 4px 22px}
 .det h3{font-size:15px;font-weight:600;margin:0 0 8px}
 .det ol,.det ul{margin:0;padding-left:20px;font-size:15px}.det li{margin-bottom:6px}
@@ -53,6 +60,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;color:var(--mute);fo
 <body>
 <header><div class="w">
   <div class="aviso" id="aviso">Recorte preliminar</div>
+  <p class="periodo" id="periodo"></p>
   <h1 id="tit">Software que muitos órgãos pedem do mesmo jeito</h1>
   <p class="sub">Licitações de software publicadas no PNCP, agrupadas por solução. Quanto mais órgãos diferentes pedem a mesma coisa, mais ela se parece com um produto que dá para fazer uma vez e vender a muitos.</p>
   <div class="kpis" id="kpis"></div>
@@ -60,7 +68,8 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;color:var(--mute);fo
 <main><div class="w">
   <div class="ctl">
     <label>Ordenar por<select id="ord">
-      <option value="orgaos">Órgãos que pedem</option>
+      <option value="orgaos">Órgãos diferentes</option>
+      <option value="editais">Editais publicados</option>
       <option value="valor_total">Valor estimado somado</option>
       <option value="valor_mediano">Valor típico por edital</option>
       <option value="frag">Mercado mais pulverizado</option>
@@ -69,8 +78,16 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;color:var(--mute);fo
     <label>Área<select id="fam"><option value="">Todas</option></select></label>
   </div>
   <h2>Candidatas a produto</h2>
-  <p class="nota">Cada linha abre os fornecedores que mais assinam contratos daquela solução e exemplos de editais. "Top 3" é a parte dos contratos que fica com os três maiores fornecedores: abaixo de 20% o mercado está pulverizado em muitas empresas.</p>
-  <div class="hd"><span>Solução</span><span>Órgãos que pedem</span><span>Valor típico</span><span>Locação ou assinatura</span><span>Com disputa</span><span>Fornecedores (top 3)</span></div>
+  <div class="leia"><h3>O que cada coluna conta</h3><dl>
+    <dt>Órgãos diferentes</dt><dd>Quantos compradores distintos (um CNPJ cada) publicaram pelo menos um edital dessa solução no período. Não é o número de pedidos: um órgão que publicou três editais conta uma vez.</dd>
+    <dt>Editais</dt><dd>Quantos editais dessa solução foram publicados no período, somando todos os órgãos.</dd>
+    <dt>Valor típico por edital</dt><dd>Valor estimado do edital que fica no meio da lista (mediana), entre os que informam valor.</dd>
+    <dt>Em locação ou assinatura</dt><dd>Parte dos editais que pedem locação, licença de uso ou assinatura, em vez de compra ou desenvolvimento.</dd>
+    <dt>Com disputa</dt><dd>Parte dos editais em pregão, concorrência ou outra modalidade com disputa; o resto é dispensa ou inexigibilidade.</dd>
+    <dt>Fornecedores diferentes</dt><dd>Quantas empresas distintas assinaram contrato dessa solução no período. "3 maiores" é a fatia dos contratos que ficou com as três empresas que mais assinaram: abaixo de 20%, o mercado está espalhado entre muitas empresas.</dd>
+  </dl></div>
+  <p class="nota">Cada linha abre as empresas que mais assinam contratos daquela solução e exemplos de editais.</p>
+  <div class="hd"><span><b>Solução</b></span><span><b>Órgãos diferentes</b>que publicaram edital</span><span><b>Editais</b>publicados</span><span><b>Valor típico</b>por edital</span><span><b>Locação ou assinatura</b>% dos editais</span><span><b>Com disputa</b>% dos editais</span><span><b>Fornecedores diferentes</b>e fatia dos 3 maiores</span></div>
   <div id="lista"></div>
   <div class="lado">
     <h2>Fora do ranking</h2>
@@ -85,33 +102,41 @@ const D=/*DADOS*/null;
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=new Intl.NumberFormat('pt-BR');
-const brl=v=>v==null?'—':v>=1e6?'R$ '+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':v>=1e3?'R$ '+Math.round(v/1e3).toLocaleString('pt-BR')+' mil':'R$ '+Math.round(v).toLocaleString('pt-BR');
+const brl=v=>v==null?'—':v>=1e9?'R$ '+(v/1e9).toLocaleString('pt-BR',{maximumFractionDigits:1})+' bi':v>=1e6?'R$ '+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':v>=1e3?'R$ '+Math.round(v/1e3).toLocaleString('pt-BR')+' mil':'R$ '+Math.round(v).toLocaleString('pt-BR');
 const dia=s=>s?`${s.slice(6,8)}/${s.slice(4,6)}/${s.slice(0,4)}`:'';
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const prod=D.solucoes.filter(x=>x.produto), fora=D.solucoes.filter(x=>!x.produto);
 const p=D.periodo;
-$('aviso').textContent=`Recorte preliminar: ${p.dias_coletados} dias de editais, de ${dia(p.de)} a ${dia(p.ate)}. O resto de 2026 ainda está sendo carregado.`;
+$('aviso').textContent=`Recorte preliminar: editais publicados de ${dia(p.de)} a ${dia(p.ate)}`;
+const NOME=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const md=p.meses_detalhe||[];
+const comp=md.filter(m=>m.completo).map(m=>NOME[+m.mes.slice(5)-1]);
+const parc=md.filter(m=>!m.completo).map(m=>{const n=NOME[+m.mes.slice(5)-1];return m.de===m.ate?`${n} só o dia ${+m.de.slice(6)}`:`${n} só de ${+m.de.slice(6)} a ${+m.ate.slice(6)}`;});
+const lst=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+$('periodo').textContent=`São ${p.dias_coletados} dias de editais. `+(comp.length?`${cap(lst(comp))} ${comp.length>1?'estão completos':'está completo'}`:'Nenhum mês completo')+(parc.length?`; ${lst(parc)}`:'')+'. Os números abaixo valem para esse período inteiro, não por mês. O resto de 2026 ainda está sendo carregado e o painel muda quando entrar.';
 const t3=[...prod].sort((a,b)=>b.orgaos-a.orgaos).slice(0,3);
 if(t3.length===3)$('tit').textContent=`${t3[0].solucao}, ${t3[1].solucao.toLowerCase()} e ${t3[2].solucao.toLowerCase()} lideram o software que mais órgãos pedem igual`;
-$('kpis').innerHTML=[[nf.format(D.total_software),'editais de software no período'],[nf.format(prod.reduce((s,x)=>s+x.editais,0)),'deles em soluções que podem virar produto'],[prod.length,'soluções candidatas'],[brl(prod.reduce((s,x)=>s+x.valor_total,0)),'estimados nessas soluções']].map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+$('kpis').innerHTML=[[nf.format(D.total_software),'editais de software publicados no período'],[nf.format(prod.reduce((s,x)=>s+x.editais,0)),'deles em soluções que podem virar produto'],[prod.length,'soluções candidatas a produto'],[brl(prod.reduce((s,x)=>s+x.valor_total,0)),'de valor estimado somado nesses editais']].map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
 $('fam').innerHTML+=[...new Set(prod.map(x=>x.familia))].sort().map(f=>`<option>${esc(f)}</option>`).join('');
 const det=x=>{
   const ms=Object.entries(x.por_mes).filter(([m])=>m), mx=Math.max(...ms.map(m=>m[1]),1);
   return `<div class="det"><div>
-    <h3>Quem mais assina contratos</h3>${x.top_fornecedores.length?`<ol>${x.top_fornecedores.map(f=>`<li>${esc(f.nome)} <small>${nf.format(f.contratos)} contratos, ${brl(f.valor)}</small></li>`).join('')}</ol>`:'<p class="nota">Nenhum contrato ainda no período.</p>'}
+    <h3>Empresas que mais assinam contratos</h3>${x.top_fornecedores.length?`<ol>${x.top_fornecedores.map(f=>`<li>${esc(f.nome)} <small>${nf.format(f.contratos)} contratos, ${brl(f.valor)}</small></li>`).join('')}</ol>`:'<p class="nota">Nenhum contrato ainda no período.</p>'}
     <h3 style="margin-top:16px">Números</h3><ul>
-    <li>${nf.format(x.editais)} editais de ${nf.format(x.orgaos)} órgãos, em ${nf.format(x.municipios)} municípios e ${x.ufs} estados</li>
+    <li>${nf.format(x.editais)} editais publicados por ${nf.format(x.orgaos)} órgãos diferentes, em ${nf.format(x.municipios)} municípios e ${x.ufs} estados</li>
     <li>${x.municipal}% dos editais são de prefeituras e câmaras</li>
-    <li>Contrato típico: ${brl(x.contrato_mediano)}, ${nf.format(x.contratos)} contratos de ${nf.format(x.fornecedores)} fornecedores</li></ul>
-    <h3 style="margin-top:16px">Editais por mês</h3><div class="meses">${ms.map(([m,v])=>`<div style="height:${Math.max(4,100*v/mx)}%" title="${v}"><span>${MES[+m.slice(5)-1]}</span></div>`).join('')}</div>
+    <li>${nf.format(x.contratos)} contratos assinados por ${nf.format(x.fornecedores)} empresas diferentes; contrato típico (mediana) de ${brl(x.contrato_mediano)}</li></ul>
+    <h3 style="margin-top:16px">Editais por mês${parc.length?' (meses incompletos têm menos dias no banco)':''}</h3><div class="meses">${ms.map(([m,v])=>`<div style="height:${Math.max(4,100*v/mx)}%" title="${v}"><span>${MES[+m.slice(5)-1]}</span></div>`).join('')}</div>
   </div><div><h3>Exemplos de editais</h3><ul>${x.exemplos.map(e=>`<li>${esc(e.objeto)} <small>${esc(e.orgao)}, ${esc(e.municipio)}/${esc(e.uf)}${e.valor?', '+brl(e.valor):''}</small></li>`).join('')}</ul></div></div>`};
 const linha=(x,mx,i)=>`<details class="row"><summary>
   <div class="nm"><b>${esc(x.solucao)}</b><small>${esc(x.familia)}</small></div>
-  <div class="barc"><div class="bar ${i<3?'top':''}"><i style="width:${100*x.orgaos/mx}%"></i></div><div class="bv">${nf.format(x.orgaos)} órgãos, ${x.ufs} estados</div></div>
-  <div class="c">${brl(x.valor_mediano)}<small>por edital</small></div>
-  <div class="c">${x.pct_locacao}%<small>locação</small></div>
-  <div class="c">${x.pct_disputa}%<small>disputa</small></div>
-  <div class="c">${nf.format(x.fornecedores)}<small>top 3: ${x.top3_pct??'—'}%</small></div>
+  <div class="barc"><div class="bar ${i<3?'top':''}"><i style="width:${100*x.orgaos/mx}%"></i></div><div class="bv">${nf.format(x.orgaos)} órgãos diferentes, ${x.ufs} estados</div></div>
+  <div class="c">${nf.format(x.editais)}<small>editais</small></div>
+  <div class="c">${brl(x.valor_mediano)}<small>mediana por edital</small></div>
+  <div class="c">${x.pct_locacao}%<small>dos editais</small></div>
+  <div class="c">${x.pct_disputa}%<small>dos editais</small></div>
+  <div class="c">${nf.format(x.fornecedores)}<small>${x.top3_pct==null?'sem contratos':'3 maiores: '+x.top3_pct+'% dos contratos'}</small></div>
 </summary>${det(x)}</details>`;
 const draw=()=>{
   const o=$('ord').value,f=$('fam').value;

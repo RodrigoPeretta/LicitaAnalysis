@@ -48,6 +48,7 @@
   <p class="mut" id="nota"></p>
 
   <h2>O que mais é pedido</h2>
+  <div class="mut">Cada edital conta uma vez, e o mesmo órgão pode ter vários. Os números valem para o período inteiro acima, não por mês. Valor típico é a mediana: o valor estimado que fica no meio da lista, entre os editais que informam valor. Dias para a proposta: da publicação até o fim do recebimento de propostas.</div>
   <table id="cats"></table>
 
   <h2>Produto, serviço ou obra</h2>
@@ -124,37 +125,37 @@ function render() {
   const V = M.visoes[document.querySelector('input[name=v]:checked').value];
   const ord = document.querySelector('input[name=o]:checked').value;
   const cats = [...V.categorias].sort((a,b) => b[ord] - a[ord]);
-  $("kpis").innerHTML = [["Editais", num(V.totais.editais)], ["Valor estimado somado", brl(V.totais.valor_estimado)],
+  $("kpis").innerHTML = [["Editais publicados", num(V.totais.editais)], ["Valor estimado somado", brl(V.totais.valor_estimado)],
     ["Dos quais software", num(V.totais.software)], [V === M.visoes.competitivas ? "Contratos ligados a esses editais" : "Contratos assinados", num(V.totais.contratos)],
     ["Abertos agora", num(V.totais.abertos_total ?? V.abertos.length)]]
     .map(k => `<div class="kpi"><span class="mut">${k[0]}</span><b>${k[1]}</b></div>`).join("");
   $("nota").textContent = V.totais.valores_descartados ? `${num(V.totais.valores_descartados)} editais com valor claramente digitado errado (por exemplo, bilhões numa prefeitura pequena) ficaram fora das somas.` : "";
   const mx = Math.max(1, ...cats.map(c => c[ord]));
-  tabela("cats", [{t:"Categoria"},{t:""},{t:"Editais",n:1},{t:"Valor somado",n:1},{t:"Mediana",n:1},{t:"Prazo (dias)",n:1},{t:"Vigência (meses)",n:1},{t:"Onde mais"}],
+  tabela("cats", [{t:"Categoria"},{t:""},{t:"Editais publicados",n:1},{t:"Valor estimado somado",n:1},{t:"Valor típico por edital",n:1},{t:"Dias para a proposta (típico)",n:1},{t:"Duração do contrato em meses (típica)",n:1},{t:"Estados com mais editais"}],
     cats.map(c => [esc(c.categoria), barra(c[ord], mx), num(c.qtd), brl(c.valor_total), brl(c.valor_mediano),
       num(c.prazo_dias.mediana), num(c.vigencia_meses.mediana), c.top_ufs.slice(0,3).map(u => `${esc(u[0])} ${u[1]}`).join(", ")]));
-  tabela("tipos", [{t:"Tipo"},{t:"Editais",n:1},{t:"Valor somado",n:1}], V.tipos.map(t => [esc(t[0]), num(t[1]), brl(t[2])]));
+  tabela("tipos", [{t:"Tipo"},{t:"Editais publicados",n:1},{t:"Valor estimado somado",n:1}], V.tipos.map(t => [esc(t[0]), num(t[1]), brl(t[2])]));
   const ms = Math.max(1, ...V.software.map(c => c.qtd));
-  tabela("sw", [{t:"Subcategoria"},{t:""},{t:"Editais",n:1},{t:"Valor somado",n:1},{t:"Mediana",n:1},{t:"Prazo (dias)",n:1}],
+  tabela("sw", [{t:"Subcategoria"},{t:""},{t:"Editais publicados",n:1},{t:"Valor estimado somado",n:1},{t:"Valor típico por edital",n:1},{t:"Dias para a proposta (típico)",n:1}],
     V.software.map(c => [esc(c.categoria), barra(c.qtd, ms), num(c.qtd), brl(c.valor_total), brl(c.valor_mediano), num(c.prazo_dias.mediana)]));
   const comPrazo = cats.filter(c => c.prazo_dias.n);
   const maxP = Math.max(30, ...comPrazo.map(c => c.prazo_dias.p75 || 0));
-  tabela("prazos", [{t:"Categoria"},{t:"Mediana (dias)",n:1},{t:"Faixa comum",n:1},{t:""}],
+  tabela("prazos", [{t:"Categoria"},{t:"Dias típicos",n:1},{t:"Metade dos editais fica entre",n:1},{t:""}],
     comPrazo.map(c => [esc(c.categoria), num(c.prazo_dias.mediana), `${num(c.prazo_dias.p25)}–${num(c.prazo_dias.p75)}`, faixa(c.prazo_dias, maxP)]));
   const comVig = cats.filter(c => c.vigencia_meses.n);
   const maxV = Math.max(12, ...comVig.map(c => c.vigencia_meses.p75 || 0));
-  tabela("vig", [{t:"Categoria"},{t:"Contratos",n:1},{t:"Mediana (meses)",n:1},{t:"Valor mediano",n:1},{t:""}],
+  tabela("vig", [{t:"Categoria"},{t:"Contratos assinados",n:1},{t:"Meses típicos",n:1},{t:"Valor típico por contrato",n:1},{t:""}],
     comVig.map(c => [esc(c.categoria), num(c.vigencia_meses.n), num(c.vigencia_meses.mediana), brl(c.ticket_contrato_mediano), faixa(c.vigencia_meses, maxV)]));
   colunas("mes", "mesr", V.por_mes.map(([m, n]) => [m.slice(5) + "/" + m.slice(2,4), n]));
   colunas("sem", "semr", ["seg","ter","qua","qui","sex","sáb","dom"].map((d,i) => [d, V.por_dia_semana[i]]));
   const mu = Math.max(1, ...V.ufs.map(u => u[1]));
-  tabela("ufs", [{t:"UF"},{t:""},{t:"Editais",n:1},{t:"Valor",n:1}], V.ufs.slice(0,15).map(u => [esc(u[0]), barra(u[1], mu), num(u[1]), brl(u[2])]));
-  tabela("esf", [{t:"Esfera"},{t:"Editais",n:1}], V.esferas.map(e => [esc(e[0]), num(e[1])]));
-  tabela("mods", [{t:"Modalidade"},{t:"Editais",n:1},{t:"Prazo mediano (dias)",n:1}],
+  tabela("ufs", [{t:"UF"},{t:""},{t:"Editais publicados",n:1},{t:"Valor estimado somado",n:1}], V.ufs.slice(0,15).map(u => [esc(u[0]), barra(u[1], mu), num(u[1]), brl(u[2])]));
+  tabela("esf", [{t:"Esfera"},{t:"Editais publicados",n:1}], V.esferas.map(e => [esc(e[0]), num(e[1])]));
+  tabela("mods", [{t:"Modalidade"},{t:"Editais publicados",n:1},{t:"Dias para a proposta (típico)",n:1}],
     V.modalidades.map(m => [esc(m[0]), num(m[1]), num((V.prazo_por_modalidade[m[0]]||{}).mediana)]));
-  tabela("comp", [{t:"Órgão"},{t:"Editais",n:1}], V.compradores.map(c => [esc(c[0]), num(c[1])]));
-  tabela("plat", [{t:"Plataforma"},{t:"Editais",n:1}], V.plataformas.map(c => [esc(c[0]), num(c[1])]));
-  tabela("forn", [{t:"Empresa"},{t:"Mais vende"},{t:"Contratos",n:1},{t:"Valor somado",n:1},{t:"UFs",n:1}],
+  tabela("comp", [{t:"Órgão"},{t:"Editais publicados",n:1}], V.compradores.map(c => [esc(c[0]), num(c[1])]));
+  tabela("plat", [{t:"Plataforma"},{t:"Editais publicados",n:1}], V.plataformas.map(c => [esc(c[0]), num(c[1])]));
+  tabela("forn", [{t:"Empresa"},{t:"Mais vende"},{t:"Contratos assinados",n:1},{t:"Valor somado dos contratos",n:1},{t:"Estados onde vendeu",n:1}],
     V.fornecedores.map(f => [esc(f[1]), esc(f[5]), num(f[2]), brl(f[3]), num(f[4])]));
   tabela("abertos", [{t:"Encerra"},{t:"Órgão"},{t:"Categoria"},{t:"Valor",n:1},{t:"Objeto"}],
     V.abertos.map(a => [esc((a.encerramento||"").slice(0,10).split("-").reverse().join("/")), esc(a.orgao) + " (" + esc(a.uf) + ")",
@@ -177,7 +178,7 @@ function renderProdutos(V) {
   $("pgrupos").style.display = varios ? "" : "none";
   $("pfiltro").style.display = varios ? "" : "none";
   const mg = Math.max(1, ...D.grupos.map(g => g[2]));
-  tabela("pgrupos", [{t:"Grupo"},{t:""},{t:"Editais",n:1},{t:"Itens",n:1},{t:"Valor somado",n:1}],
+  tabela("pgrupos", [{t:"Grupo"},{t:""},{t:"Editais que pedem",n:1},{t:"Itens pedidos",n:1},{t:"Valor estimado somado",n:1}],
     D.grupos.map(g => [esc(g[0]), barra(g[2], mg), num(g[2]), num(g[1]), brl(g[3])]));
   const grupos = varios ? ["Todos", ...D.grupos.map(g => g[0])] : ["Todos"];
   const gsel = window._pg && grupos.includes(window._pg) ? window._pg : "Todos";
@@ -186,7 +187,7 @@ function renderProdutos(V) {
   const top = D.top.filter(t => gsel === "Todos" || t.grupo === gsel).slice(0, 40);
   const meses = Object.keys(D.editais_por_mes || {}).filter(m => m);
   const nomeMes = m => MES[+m.slice(5) - 1] + "/" + m.slice(2, 4);
-  const cab = [{t:"Item"},{t:"Grupo"},{t:"Editais",n:1}, ...(meses.length > 1 ? meses.map(m => ({t: nomeMes(m), n:1})) : []),{t:"Quantidade pedida",n:1},{t:"Preço unitário (mediana)",n:1},{t:"Valor somado",n:1},{t:"Onde mais"}];
+  const cab = [{t:"Item"},{t:"Grupo"},{t:"Editais que pedem",n:1}, ...(meses.length > 1 ? meses.map(m => ({t: nomeMes(m), n:1})) : []),{t:"Quantidade pedida",n:1},{t:"Preço unitário típico",n:1},{t:"Valor estimado somado",n:1},{t:"Estados com mais editais"}];
   if (!varios) cab.splice(1, 1);
   tabela("ptop", cab,
     top.map(t => [esc(t.produto), ...(varios ? [esc(t.grupo)] : []), num(t.editais),

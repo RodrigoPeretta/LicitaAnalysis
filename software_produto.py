@@ -7,6 +7,7 @@ quanto tem disputa e quão concentrados estão os fornecedores que assinam os co
 
 Uso:  python3 software_produto.py            # gera software_produto.json e software_produto.html
 """
+import calendar
 import collections
 import datetime as dt
 import json
@@ -348,9 +349,19 @@ def gerar(db=P.DB, saida=AQUI, exemplos=4):
         })
     linhas.sort(key=lambda x: -x["orgaos"])
     dias = [r[0] for r in con.execute("select distinct dia from coleta where endpoint='publicacao' order by dia")]
+    # Detalhe do período por mês, para o painel dizer quais meses estão completos e quais só em parte.
+    por_mes_dias = collections.defaultdict(list)
+    for d_ in dias:
+        por_mes_dias[d_[:6]].append(d_)
+    meses_det = []
+    for m, ds in sorted(por_mes_dias.items()):
+        ano, mes = int(m[:4]), int(m[4:])
+        no_mes = calendar.monthrange(ano, mes)[1]
+        meses_det.append({"mes": f"{m[:4]}-{m[4:]}", "dias": len(ds), "dias_no_mes": no_mes,
+                          "de": ds[0], "ate": ds[-1], "completo": len(ds) == no_mes})
     res = {"gerado_em": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
            "periodo": {"dias_coletados": len(dias), "de": dias[0] if dias else None, "ate": dias[-1] if dias else None,
-                       "meses": [m for m in meses if m]},
+                       "meses": [m for m in meses if m], "meses_detalhe": meses_det},
            "total_software": len(sol), "solucoes": linhas}
     with open(os.path.join(saida, "software_produto.json"), "w") as f:
         json.dump(res, f, ensure_ascii=False)
