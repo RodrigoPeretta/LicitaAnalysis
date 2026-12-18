@@ -612,7 +612,7 @@ def _baixar_itens(id_):
     itens, pag = [], 1
     try:
         while True:
-            d = get_json(url, {"pagina": pag, "tamanhoPagina": 500})
+            d = get_json(url, {"pagina": pag, "tamanhoPagina": 500}, tentativas=3)  # um edital lento não segura o lote
             lote = d if isinstance(d, list) else d.get("data", [])
             itens += lote
             if len(lote) < 500:
@@ -835,7 +835,7 @@ def _produtos_todos(con, cat_de, comp_ids, vet_ids=(), ed_grupo=None):
         if g is None:
             continue
         k, nome = produto(desc, cat)
-        if not agro and (k == "(sem descrição)" or k.split()[0] in _GENERICO or (ms == "S" and cat not in CAT_SERVICO)):
+        if not agro and (k == "(sem descrição)" or not k.split() or k.split()[0] in _GENERICO or (ms == "S" and cat not in CAT_SERVICO)):
             continue  # serviço numa categoria de produto, "lote 1", "item 3"
         vt = vt if vt and 0 < vt < 1e8 else 0
         u = norm(un).strip() or "?"
@@ -952,13 +952,27 @@ def retroativo(ate, max_horas, de=None):
     while (ano, mes) >= (ate_ano, ate_mes):
         if not mes_completo(con, ano, mes):
             print(f"== {ano}-{mes:02d}")
+            falhas = 0
             for d in sorted(dias_do_mes(ano, mes), reverse=True):
                 if time.time() > limite:
                     print("tempo esgotado; continua na próxima execução")
                     return False
-                coletar_dia(con, d)
-            metricas()
-            painel()
+                try:
+                    coletar_dia(con, d)
+                    falhas = 0
+                except Exception as e:  # PNCP instável: o dia fica incompleto e volta na próxima execução
+                    con.rollback()
+                    falhas += 1
+                    print(f"{d}: {e!r}; fica para a próxima execução", file=sys.stderr, flush=True)
+                    if falhas >= 3:
+                        print("três dias seguidos com erro; para por aqui e tenta de novo na próxima execução")
+                        return False
+                    time.sleep(60)
+            try:
+                metricas()
+                painel()
+            except Exception as e:  # o painel não pode parar a carga do histórico
+                print(f"métricas/painel falharam: {e!r}", file=sys.stderr, flush=True)
         ano, mes = (ano, mes - 1) if mes > 1 else (ano - 1, 12)
     print("histórico completo")
     return True

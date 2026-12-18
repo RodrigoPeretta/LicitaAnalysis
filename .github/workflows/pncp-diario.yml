@@ -38,17 +38,22 @@ jobs:
           fi
       - name: Coletar ontem
         if: steps.decidir.outputs.rodar == 'sim'
-        run: python3 pncp_intel.py diario
+        run: timeout 45m python3 pncp_intel.py diario
+        continue-on-error: true
       - name: Abrir itens dos editais novos (até 1h)
         if: steps.decidir.outputs.rodar == 'sim'
-        run: python3 pncp_intel.py itens --so-disputa --threads 4 --max-horas 1
+        # timeout corta mesmo se o PNCP travar (em 17/12 este passo passou de 5 h e a execução perdeu tudo)
+        run: timeout 65m python3 pncp_intel.py itens --so-disputa --threads 4 --max-horas 1
+        continue-on-error: true
         env: { PNCP_INTERVALO: "0.3" }
-      - name: Carregar histórico (até 3h30 por execução)
+      - name: Carregar histórico (até 3h por execução)
         if: steps.decidir.outputs.rodar == 'sim'
-        run: python3 pncp_intel.py retroativo --ate 2026-01 --max-horas 3.5
+        run: timeout 190m python3 pncp_intel.py retroativo --ate 2026-01 --max-horas 2.9
+        continue-on-error: true
       - name: Abrir itens do histórico (até 30 min)
         if: steps.decidir.outputs.rodar == 'sim'
-        run: python3 pncp_intel.py itens --so-disputa --threads 4 --max-horas 0.5
+        run: timeout 35m python3 pncp_intel.py itens --so-disputa --threads 4 --max-horas 0.5
+        continue-on-error: true
         env: { PNCP_INTERVALO: "0.3" }
       - name: Gerar métricas e painel
         if: always() && steps.decidir.outputs.rodar == 'sim'
