@@ -53,6 +53,7 @@ ESFERA = {"F": "Federal", "E": "Estadual", "M": "Municipal", "D": "Distrital"}
 
 _ultima = [0.0]
 _trava = threading.Lock()  # o intervalo vale para todas as threads juntas
+_ritmo = [INTERVALO]  # intervalo atual; sobe quando o PNCP limita (HTTP 429) e desce devagar quando volta a responder
 
 
 def get_json(caminho, params, tentativas=7):
@@ -61,14 +62,16 @@ def get_json(caminho, params, tentativas=7):
     for i in range(tentativas):
         with _trava:
             delta = time.time() - _ultima[0]
-            if delta < INTERVALO:
-                time.sleep(INTERVALO - delta)
+            if delta < _ritmo[0]:
+                time.sleep(_ritmo[0] - delta)
             _ultima[0] = time.time()
         req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "pncp-intel/1.0"})
         try:
             with urllib.request.urlopen(req, timeout=90) as r:
                 if r.status == 204:
                     return {"data": [], "totalPaginas": 0, "totalRegistros": 0}
+                with _trava:
+                    _ritmo[0] = max(INTERVALO, _ritmo[0] * 0.997)
                 corpo = r.read()
                 if r.headers.get("Content-Encoding") == "gzip":
                     corpo = gzip.decompress(corpo)
@@ -78,7 +81,20 @@ def get_json(caminho, params, tentativas=7):
         except urllib.error.HTTPError as e:
             if e.code == 204:
                 return {"data": [], "totalPaginas": 0, "totalRegistros": 0}
-            if e.code in (429, 500, 502, 503, 504):
+            if e.code == 429:
+                # Limite de chamadas: em vez de insistir no mesmo ritmo, todas as threads passam a ir mais devagar.
+                with _trava:
+                    _ritmo[0] = min(8.0, _ritmo[0] * 1.5 + 0.5)
+                try:
+                    pedido = int(e.headers.get("Retry-After") or 0)
+                except ValueError:
+                    pedido = 0
+                pausa = max(pedido, 45 if i == 0 else espera)
+                print(f"  HTTP 429, esperando {pausa}s, ritmo {_ritmo[0]:.1f}s ({i + 1}/{tentativas})", file=sys.stderr)
+                time.sleep(pausa)
+                espera = 30 if i == 0 else min(espera * 2, 300)  # 45 s, depois 30, 60, 120...
+                continue
+            if e.code in (500, 502, 503, 504):
                 print(f"  HTTP {e.code}, esperando {espera}s ({i + 1}/{tentativas})", file=sys.stderr)
                 time.sleep(espera)
                 espera = min(espera * 2, 300)
