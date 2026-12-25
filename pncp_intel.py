@@ -981,9 +981,12 @@ def retroativo(ate, max_horas, de=None):
                     falhas += 1
                     print(f"{d}: {e!r}; fica para a próxima execução", file=sys.stderr, flush=True)
                     if falhas >= 3:
-                        print("três dias seguidos com erro; para por aqui e tenta de novo na próxima execução")
-                        return False
-                    time.sleep(60)
+                        # PNCP fora do ar: em vez de encerrar a carga, espera 10 min e segue até o limite de tempo.
+                        print("três dias seguidos com erro; esperando 10 min antes de seguir", flush=True)
+                        time.sleep(600)
+                        falhas = 0
+                    else:
+                        time.sleep(60)
             try:
                 metricas()
                 painel()
